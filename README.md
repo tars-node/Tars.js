@@ -108,3 +108,20 @@ tars-deploy HelloWorld
 5. On the Tars platform, select the service you just created-> Release Management-> Manually upload the release package, and then publish this version.
 
 6. You can access your services through the IP and port you configured in the first step.
+
+## Node.js and TypeScript compiler preview
+
+Run in the directory containing Hello.tars with a verified P5 host executable. Generated code uses `@tars/stream` and `@tars/rpc`. For TypeScript install the compiler and Node type declarations too.
+
+```sh
+export TARSC_EXECUTABLE=/absolute/path/to/tarsc
+"$TARSC_EXECUTABLE" --compat=tars2node --client --dts Hello.tars
+"$TARSC_EXECUTABLE" --compat=tars2node --server --ts --dir=src Hello.tars
+```
+
+- With no mode flag, generate HelloTars.js for includes. Generate each dependency in the same language and output directory first.
+- `--client` writes HelloProxy.js. Add `--dts` for declarations. For module Demo and interface Hello, load `require("./HelloProxy").Demo.HelloProxy`. Read results from `response.return` and `response.arguments`.
+- `--server --ts` writes Hello.ts and creates HelloImp.ts only when absent. Omit `--ts` for JavaScript. Generate client and server separately. Choose one of `--ts` and `--dts`. Set the TUP version before the first call and use separate connections for different protocols.
+- Native equivalents include `--node_out=gen --node_opt=runtime=tars,client=true` and `--typescript_out=gen --typescript_opt=runtime=tars,server=true`. Omitting runtime keeps the existing @aspect layout. Keep the old tool for flags such as --r and --long-type.
+- In new scaffolds, put the IDL under protocol for JS or src/protocol for TS. Run `npm run generate`. TARSC_BIN also accepts an absolute path. Unset both variables to use tars2node from PATH.
+- In compatibility mode an unspecified struct bool defaults to true, matching tars2node. Set false explicitly in the IDL when needed.
