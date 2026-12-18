@@ -108,3 +108,20 @@ tars-deploy HelloWorld
 5. 在 Tars 平台上选择您刚刚创建的服务 -> 发布管理 -> 手动上传发布包，然后发布此版本即可。
 
 6. 通过您在第一步配置的 IP 与 端口即可访问您的服务。
+
+## Node.js 和 TypeScript 统一编译器预览
+
+在包含 Hello.tars 的目录执行。将路径替换为校验过的 P5 宿主机工具。运行生成代码需要 `@tars/stream` 和 `@tars/rpc`，TypeScript 还需 TypeScript 编译器和 Node 类型定义。
+
+```sh
+export TARSC_EXECUTABLE=/absolute/path/to/tarsc
+"$TARSC_EXECUTABLE" --compat=tars2node --client --dts Hello.tars
+"$TARSC_EXECUTABLE" --compat=tars2node --server --ts --dir=src Hello.tars
+```
+
+- 无模式参数时生成 HelloTars.js，供其他文件引用。先为每个被引用的 IDL 在同一输出目录生成对应的 Tars 文件，使用相同语言。
+- `--client` 生成 HelloProxy.js，`--dts` 另写声明文件。若模块为 Demo，接口为 Hello，通过 `require("./HelloProxy").Demo.HelloProxy` 取得代理类。调用结果位于 `response.return` 和 `response.arguments`。
+- `--server --ts` 生成 Hello.ts 和首次创建的 HelloImp.ts。实现文件重复生成时保留。去掉 `--ts` 得到 JavaScript。服务端和客户端分别生成，`--ts` 和 `--dts` 分开使用。TUP 版本在首次调用前设置，切换协议时使用独立连接。
+- 原生入口可用 `--node_out=gen --node_opt=runtime=tars,client=true` 或 `--typescript_out=gen --typescript_opt=runtime=tars,server=true`。省略 runtime 仍使用原 @aspect 布局。旧版 --r、--long-type 等选项需继续使用旧工具。
+- 新脚手架把 IDL 放到 JS 的 protocol 或 TS 的 src/protocol 目录，执行 `npm run generate`。也可用 TARSC_BIN 指定绝对路径。取消两个变量后从 PATH 查找 tars2node。
+- 兼容模式沿用旧 tars2node 的布尔字段默认值。未显式赋值的结构体 bool 字段初始化为 true，需要 false 时请在 IDL 中显式声明。
