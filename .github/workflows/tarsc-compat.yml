@@ -20,7 +20,7 @@ jobs:
       - name: Verify compatibility
         shell: bash
         run: |
-          git submodule update --init nodetools-cli rpc
+          git submodule update --init nodetools-cli rpc registry stream utils monitor dyeing
           sh nodetools-cli/scripts/install-tarsc.sh
           cd nodetools-cli
           npm ci --ignore-scripts --legacy-peer-deps
@@ -28,4 +28,19 @@ jobs:
           node build/bin/nodetools.js --version
           cd ../rpc
           npm ci --ignore-scripts
-          node_modules/.bin/mocha test/unit --exit
+          node_modules/.bin/mocha test/unit test/client --exit
+      - name: Run client integration against the pinned SDK submodules
+        shell: bash
+        run: |
+          set -eo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cp -R rpc/node_modules "$work/"
+          mv "$work/node_modules/@tars" "$work/published"
+          for pkg in rpc registry stream utils monitor dyeing; do
+            dest="$work/node_modules/@tars/$pkg"
+            mkdir -p "$dest"
+            git -C "$pkg" archive HEAD | tar -x -C "$dest"
+          done
+          cd "$work/node_modules/@tars/rpc"
+          "$work/node_modules/.bin/mocha" test/client --exit
