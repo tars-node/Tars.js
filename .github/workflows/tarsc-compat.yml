@@ -1,7 +1,7 @@
 name: tarsc compatibility
 on:
   push:
-    branches: [codex/tarsc-v1]
+    branches: [master, main, codex/tarsc-v1]
 
 permissions:
   contents: read
@@ -14,11 +14,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Verify compatibility
         shell: bash
         run: |
           git submodule update --init nodetools-cli rpc
           sh nodetools-cli/scripts/install-tarsc.sh
-          cd rpc
+          cd nodetools-cli
+          npm ci --ignore-scripts --legacy-peer-deps
+          npm run build
+          node build/bin/nodetools.js --version
+          cd ../rpc
           npm ci --ignore-scripts
           node_modules/.bin/mocha test/unit --exit
